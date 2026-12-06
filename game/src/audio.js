@@ -1,0 +1,105 @@
+// The Last Light of Gull Rock — synthesized sounds only.
+// Every sound is built with WebAudio oscillators and filtered noise.
+// No audio files, no network requests.
+
+export function createAudio() {
+  let ctx = null;
+  let muted = false;
+
+  function ensure() {
+    if (!ctx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC();
+      } catch (e) {
+        ctx = null;
+      }
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function tone(freq, dur, type, gain, delay, slideTo) {
+    const ac = ensure();
+    if (!ac || muted) return;
+    const t0 = ac.currentTime + (delay || 0);
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  }
+
+  function noiseBurst(dur, filterFreq, gain, delay, type) {
+    const ac = ensure();
+    if (!ac || muted) return;
+    const t0 = ac.currentTime + (delay || 0);
+    const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const filter = ac.createBiquadFilter();
+    filter.type = type || 'bandpass';
+    filter.frequency.value = filterFreq || 1200;
+    filter.Q.value = 0.8;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain || 0.15, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(ac.destination);
+    src.start(t0);
+    src.stop(t0 + dur);
+  }
+
+  return {
+    ensure,
+    get muted() { return muted; },
+    toggleMute() { muted = !muted; return muted; },
+
+    // Short UI tick.
+    tick() { tone(880, 0.06, 'square', 0.05); },
+
+    // Chest unlock: low clunk, then a metallic click.
+    unlock() {
+      tone(140, 0.18, 'triangle', 0.22, 0, 70);
+      noiseBurst(0.08, 900, 0.18, 0.02);
+      tone(1180, 0.07, 'square', 0.07, 0.16);
+      tone(1560, 0.09, 'square', 0.06, 0.24);
+    },
+
+    // Pouring oil: filtered noise falling in pitch.
+    pour() {
+      noiseBurst(0.9, 700, 0.12, 0, 'lowpass');
+      tone(320, 0.9, 'sine', 0.03, 0, 170);
+    },
+
+    // Match strike: a rasp, then a bright flare.
+    strike() {
+      noiseBurst(0.16, 2600, 0.2, 0, 'highpass');
+      tone(1900, 0.12, 'sine', 0.08, 0.1, 2600);
+    },
+
+    // Win arpeggio: the lamp's chord, low to high.
+    win() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((f, i) => tone(f, 0.55, 'triangle', 0.11, i * 0.13));
+      tone(261.63, 1.1, 'sine', 0.08, 0);
+    },
+
+    // Distant thunder: a long low rumble.
+    thunder() {
+      noiseBurst(1.8, 110, 0.16, 0, 'lowpass');
+      noiseBurst(1.2, 70, 0.12, 0.25, 'lowpass');
+    },
+  };
+}
