@@ -19,14 +19,21 @@ node serve.ts
 
 ## How to play
 
-- **Explore the lamp room** — click hotspots to examine them. Hovering a
-  hotspot shows its name and a glowing outline.
+- **Explore the lamp room** — click hotspots to examine them. Every usable
+  thing pulses gold; hovering one shows its name near the cursor. Wren
+  walks to whatever you click.
 - **Use the inventory** — click an item in your pockets to select it, then
   click a hotspot to use it there. `Esc` deselects.
+- **Talk to Old Maren** — the retired keeper remembers what you have done,
+  and she will not give you the wick-drying clue until you have read the
+  keeper's logbook.
 - **The puzzle chain** — unlock the sea-chest with the brass key, take the
-  oil can, fill the lamp with oil, then strike a match to light it.
-- **Win** — when the lamp burns, the beam sweeps the storm sea and the
-  Meridian sees her way home.
+  oil can, fill the lamp with oil — then the wet wick hisses and dies. Read
+  the logbook, dry the wick by the iron stove, strike a match to light the
+  lamp, climb to the lamp gallery and pull the canvas cover off the great
+  lens.
+- **Win** — when the lamp burns and the lens is bare, the beam sweeps the
+  storm sea and the Meridian sees her way home.
 - `M` mutes the synthesized sounds, `R` restarts after winning.
 
 ## How to run
@@ -42,6 +49,7 @@ node serve.ts
 ## Screenshots
 
 `screenshots/` holds four real renders of the game's own code, staged through
-the same click handlers a player triggers (`?shot=start|play|puzzle|end`):
-the intro scene, the chest opened and the oil can collected, the lamp filled,
-and the lamp lit with the win panel.
+the same click handlers a player triggers (`?shot=cover|memory|gallery|win`):
+the keeper's room with Old Maren and the locked sea-chest, Maren answering
+a keeper who already opened the chest, the lamp gallery with the covered
+great lens, and the lamp lit with the beam sweeping the storm.

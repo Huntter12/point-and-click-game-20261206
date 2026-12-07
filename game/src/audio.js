@@ -89,6 +89,18 @@ export function createAudio() {
       tone(1900, 0.12, 'sine', 0.08, 0.1, 2600);
     },
 
+    // A match dying on a soaked wick: a short wet hiss.
+    sizzle() {
+      noiseBurst(0.5, 1800, 0.16, 0, 'highpass');
+      tone(320, 0.4, 'sine', 0.04, 0.05, 140);
+    },
+
+    // Steam curling off a drying wick: soft low breath.
+    dry() {
+      noiseBurst(0.8, 900, 0.1, 0, 'lowpass');
+      tone(520, 0.7, 'sine', 0.03, 0.1, 780);
+    },
+
     // Win arpeggio: the lamp's chord, low to high.
     win() {
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];

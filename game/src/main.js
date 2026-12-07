@@ -2,8 +2,10 @@
 // Canvas 1280x720. Mouse + keyboard. Deterministic: seeded RNG, fixed clock
 // in ?shot= mode, never Date.now() or Math.random() for staged scenes.
 
-import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, hotspotAt, inventorySlotAt } from './game.js';
-import { drawGame, makeRainDrops } from './art.js';
+import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, hotspotAt, inventorySlotAt, stepWalk } from './game.js';
+import { makeRainDrops, drawHotspotGlow, drawTitlePlaque, drawMuteButton, drawObjectivesPanel, drawDialogueBar, drawInventoryStrip, drawWinPanel } from './art.js';
+import { drawKeeperRoom } from './scene-keeper.js';
+import { drawGalleryRoom } from './scene-gallery.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
@@ -29,6 +31,8 @@ function announce() {
 function playSound(name) {
   if (name === 'unlock') audio.unlock();
   else if (name === 'pour') audio.pour();
+  else if (name === 'sizzle') audio.sizzle();
+  else if (name === 'dry') audio.dry();
   else if (name === 'win') { audio.strike(); audio.win(); }
   else audio.tick();
 }
@@ -43,6 +47,21 @@ function toCanvasCoords(ev) {
 
 function pointIn(rect, x, y) {
   return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+}
+
+// Compose one frame: the current scene, then the hotspot glow, then the
+// HUD. The scene files own the rooms; this file owns the order.
+function drawFrame(t) {
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  if (state.scene === 'gallery') drawGalleryRoom(ctx, state, t, drops);
+  else drawKeeperRoom(ctx, state, t, drops);
+  drawHotspotGlow(ctx, state, t);
+  drawTitlePlaque(ctx, state);
+  drawMuteButton(ctx, state);
+  drawObjectivesPanel(ctx, state);
+  drawDialogueBar(ctx, state);
+  drawInventoryStrip(ctx, state);
+  if (state.won) drawWinPanel(ctx, state, t);
 }
 
 function handleClick(x, y) {
@@ -67,7 +86,7 @@ function handleClick(x, y) {
     playSound('tick');
     return;
   }
-  const hotspot = hotspotAt(x, y);
+  const hotspot = hotspotAt(state, x, y);
   if (hotspot) {
     const result = clickHotspot(state, hotspot.id);
     playSound(result.sound);
@@ -76,7 +95,9 @@ function handleClick(x, y) {
 }
 
 function handleHover(x, y) {
-  state.hoverHotspot = hotspotAt(x, y);
+  state.hoverX = x;
+  state.hoverY = y;
+  state.hoverHotspot = hotspotAt(state, x, y);
   state.hoverItem = inventorySlotAt(state, x, y);
   const over = state.hoverHotspot || state.hoverItem || (state.won && pointIn(UI.winButton, x, y)) || pointIn(UI.muteButton, x, y);
   canvas.style.cursor = over ? 'pointer' : 'default';
@@ -113,8 +134,9 @@ function frame(now) {
   if (!shotMode) {
     time += dt;
     state.time = time;
+    stepWalk(state, dt);
   }
-  drawGame(ctx, state, state.time, drops);
+  drawFrame(state.time);
   if (!shotMode) requestAnimationFrame(frame);
 }
 
@@ -138,9 +160,12 @@ if (shotName) {
     const staged = stageShot(seed, shotName);
     state = staged.state;
     state.time = staged.time;
+    // Wren has already arrived where the staging sent her.
+    state.wrenX = state.wrenTargetX;
+    state.walking = false;
     window.__gull.state = state;
     announce();
-    drawGame(ctx, state, state.time, drops);
+    drawFrame(state.time);
     window.__shotReady = true;
   } catch (err) {
     window.__shotError = String(err && err.message ? err.message : err);
