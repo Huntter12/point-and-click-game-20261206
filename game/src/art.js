@@ -299,9 +299,10 @@ export function drawObjectivesPanel(ctx, state) {
   ctx.textAlign = 'left';
   ctx.fillText("KEEPER'S TASKS", p.x + 14, p.y + 22);
   const list = objectives(state);
-  ctx.font = '14px Georgia, serif';
+  // v4: twelve tasks now, so the rows sit tighter (19px) at 13px.
+  ctx.font = '13px Georgia, serif';
   list.forEach((task, i) => {
-    const ty = p.y + 48 + i * 22;
+    const ty = p.y + 46 + i * 19;
     ctx.fillStyle = task.done ? '#8fd07a' : '#f0e2c0';
     ctx.fillText(task.done ? '☑' : '☐', p.x + 14, ty);
     ctx.fillStyle = task.done ? 'rgba(240,226,192,0.55)' : '#f0e2c0';

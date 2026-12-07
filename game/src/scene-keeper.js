@@ -5,7 +5,7 @@
 
 import { CANVAS_W, SCENE_H } from './game.js';
 import { mulberry32, roundRect, drawStormWindow } from './art.js';
-import { stormDim } from './storm.js';
+import { stormDim, lampFlicker } from './storm.js';
 import { drawWren, drawMaren } from './character.js';
 
 export const LAMP_CX = 700;
@@ -109,7 +109,8 @@ export function lampGlow(state, t) {
   if (!state.lampLit) return 0;
   // The flame flickers — and the storm eats its light as it rises, so
   // the lamp visibly dims between puzzles until the beam is focused.
-  return (0.85 + 0.15 * Math.sin(t * 7 + state.seed)) * stormDim(state);
+  // v4: the storm also makes the flame shudder, worse as it peaks.
+  return (0.85 + 0.15 * Math.sin(t * 7 + state.seed)) * stormDim(state) * lampFlicker(state, t);
 }
 
 function drawGreatLamp(ctx, state, t) {

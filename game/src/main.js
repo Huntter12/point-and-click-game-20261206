@@ -2,11 +2,13 @@
 // Canvas 1280x720. Mouse + keyboard. Deterministic: seeded RNG, fixed clock
 // in ?shot= mode, never Date.now() or Math.random() for staged scenes.
 
-import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, combineItems, hotspotAt, inventorySlotAt, stepWalk } from './game.js';
+import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, combineItems, hotspotAt, inventorySlotAt, stepWalk, tickClimb, tickIgnition } from './game.js';
 import { makeRainDrops, drawHotspotGlow, drawTitlePlaque, drawMuteButton, drawObjectivesPanel, drawDialogueBar, drawInventoryStrip } from './art.js';
 import { drawKeeperRoom } from './scene-keeper.js';
 import { drawGalleryRoom } from './scene-gallery.js';
 import { drawCliffScene } from './cliff.js';
+import { drawLampRoom, drawClimb } from './lamp-room.js';
+import { maybeSpotElias, tickRescueWindow } from './survivor.js';
 import { drawStormMeter, tickStorm } from './storm.js';
 import { drawJournalPanel } from './journal.js';
 import { drawEndingPanel } from './endings.js';
@@ -33,7 +35,7 @@ function announce() {
   if (statusLine) statusLine.textContent = `${state.speaker}: ${state.dialogue}`;
 }
 
-function playSound(name) {
+function playSound(name, note) {
   if (name === 'unlock') audio.unlock();
   else if (name === 'pour') audio.pour();
   else if (name === 'sizzle') audio.sizzle();
@@ -43,6 +45,10 @@ function playSound(name) {
   else if (name === 'shard') audio.shard();
   else if (name === 'focus') audio.focus();
   else if (name === 'thunder') audio.thunder();
+  else if (name === 'bell') audio.bell(note == null ? 1 : note);
+  else if (name === 'bellopen') audio.bellopen();
+  else if (name === 'surge') audio.surge();
+  else if (name === 'ignite') audio.ignite();
   else audio.tick();
 }
 
@@ -64,7 +70,10 @@ function drawFrame(t) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   if (state.scene === 'gallery') drawGalleryRoom(ctx, state, t, drops);
   else if (state.scene === 'cliff') drawCliffScene(ctx, state, t, drops);
+  else if (state.scene === 'lamproom') drawLampRoom(ctx, state, t, drops);
   else drawKeeperRoom(ctx, state, t, drops);
+  // The spiral climb covers the scene while Wren ascends.
+  if (state.climbing) drawClimb(ctx, state, t);
   drawHotspotGlow(ctx, state, t);
   drawTitlePlaque(ctx, state);
   drawMuteButton(ctx, state);
@@ -140,7 +149,7 @@ function handleClick(x, y) {
   const hotspot = hotspotAt(state, x, y);
   if (hotspot) {
     const result = clickHotspot(state, hotspot.id);
-    playSound(result.sound);
+    playSound(result.sound, result.note);
     announce();
   }
 }
@@ -204,6 +213,17 @@ function frame(now) {
       announce();
       playSound('thunder');
     }
+    // v4: the spiral climb, the lens ignition, and Elias on the cliff.
+    if (tickClimb(state, dt)) {
+      announce();
+      playSound('tick');
+    }
+    if (tickIgnition(state, dt)) {
+      announce();
+      playSound('focus');
+    }
+    if (maybeSpotElias(state)) announce();
+    tickRescueWindow(state, dt);
   }
   drawFrame(state.time);
   if (!shotMode) requestAnimationFrame(frame);
@@ -220,7 +240,7 @@ setInterval(() => {
 }, 120);
 
 // Test hooks: the play-test reads state through window.__gull.
-window.__gull = { state, clickHotspot, selectItem, combineItems, resetState };
+window.__gull = { state, clickHotspot, selectItem, combineItems, resetState, tickClimb, tickIgnition };
 
 if (shotName) {
   // Staged screenshot mode: freeze the clock, render once, signal ready.

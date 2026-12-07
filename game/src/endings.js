@@ -1,11 +1,14 @@
-// The Last Light of Gull Rock — the three endings (v3).
+// The Last Light of Gull Rock — the endings (v4).
 // The storm bargain is a real choice, offered once the beam is focused:
 // light the lamp for the ship out on the reef, or turn the beam inland
 // to warn Gull Rock village of the surge. Both endings are reachable
 // from the same choice, both have their own screen — and the storm
-// itself has a third ending, if it peaks before the lamp is lit. That
+// itself has a fourth ending, if it peaks before the lamp is lit. That
 // one keeps every bit of progress: retry, and the storm drops back to
-// a growl.
+// a growl. v4 adds the third choice ending: the reunion. If Elias was
+// rescued from the wreck and the great lens burns in the lamp room, the
+// beam can fall on the wreck — and the man it finds is Maren's
+// long-lost son, home after twenty winters.
 
 import { CANVAS_W, SCENE_H, UI } from './game.js';
 import { roundRect } from './art.js';
@@ -27,6 +30,15 @@ export const ENDINGS = {
       'You turn the beam inland — and cottage windows flare awake, one by one,',
       'all down the shore. Gull Rock will be ready for the surge when it comes.',
       'A hard choice, and a kind one. The Meridian must find her own way home tonight.',
+    ],
+  },
+  reunion: {
+    title: 'THE TIDE GIVES HIM BACK',
+    accent: '#a8e88a',
+    lines: [
+      'You swing the beam down to the wreck — and there is Elias, waving from the rocks.',
+      'Below, in the keeper’s room, Old Maren is crying into her shawl. Twenty winters,',
+      'and the tide gives her son back. The light burns again — and this time, it brings them home.',
     ],
   },
   storm: {

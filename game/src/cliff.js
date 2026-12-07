@@ -8,9 +8,12 @@
 import { CANVAS_W, SCENE_H } from './game.js';
 import { mulberry32, roundRect, lightningFlash } from './art.js';
 import { drawWren } from './character.js';
+import { drawElias, drawRescueBar } from './survivor.js';
+import { stormSurge, rainWeight } from './storm.js';
 
 function drawCliffSky(ctx, state, t, drops) {
   const flash = lightningFlash(t);
+  const rain = rainWeight(state);
   const sky = ctx.createLinearGradient(0, 0, 0, 380);
   sky.addColorStop(0, '#0e1a28');
   sky.addColorStop(0.5, '#1a2c40');
@@ -55,11 +58,12 @@ function drawCliffSky(ctx, state, t, drops) {
     ctx.fillRect(0, 0, CANVAS_W, 380);
   }
 
-  // Heavy rain over the whole sky.
+  // Heavy rain over the whole sky — heavier as the storm rises (v4:
+  // the storm has consequences: the rain falls faster and thicker).
   for (const d of drops) {
     const dx = ((d.x + t * d.drift) % 1) * CANVAS_W;
-    const dy = ((d.y + t * d.speed * 1.6) % 1) * 380;
-    ctx.strokeStyle = `rgba(190,215,240,${d.alpha + 0.15})`;
+    const dy = ((d.y + t * d.speed * 1.6 * rain) % 1) * 380;
+    ctx.strokeStyle = `rgba(190,215,240,${Math.min(0.9, d.alpha + 0.15 + 0.15 * (rain - 1))})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(dx, dy);
@@ -69,15 +73,18 @@ function drawCliffSky(ctx, state, t, drops) {
 }
 
 function drawSeaAndWreck(ctx, state, t) {
-  // The sea, heaving under the cliff.
-  const sea = ctx.createLinearGradient(0, 380, 0, SCENE_H);
+  // The sea, heaving under the cliff — and rising with the storm (v4:
+  // the waves climb the rocks as the storm meter climbs, up to 36px).
+  const surge = stormSurge(state);
+  const seaTop = 380 - surge * 36;
+  const sea = ctx.createLinearGradient(0, seaTop, 0, SCENE_H);
   sea.addColorStop(0, '#12283a');
   sea.addColorStop(1, '#071420');
   ctx.fillStyle = sea;
-  ctx.fillRect(0, 380, CANVAS_W, SCENE_H - 380);
+  ctx.fillRect(0, seaTop, CANVAS_W, SCENE_H - seaTop);
   const rng = mulberry32(state.seed * 211 + 9);
   for (let i = 0; i < 46; i += 1) {
-    const wy = 392 + rng() * 150;
+    const wy = seaTop + 12 + rng() * (SCENE_H - seaTop - 16);
     const wx = rng() * CANVAS_W;
     const wl = 30 + rng() * 80;
     ctx.strokeStyle = `rgba(150,200,230,${0.12 + rng() * 0.18})`;
@@ -100,8 +107,9 @@ function drawSeaAndWreck(ctx, state, t) {
   ctx.closePath();
   ctx.fill();
 
-  // The wreck: a broken hull, tilted on the rocks, one mast snapped.
-  const bob = Math.sin(t * 1.1) * 3;
+  // The wreck: a broken hull, tilted on the rocks, one mast snapped —
+  // and heaving harder as the storm rises.
+  const bob = Math.sin(t * 1.1) * (3 + surge * 5);
   ctx.save();
   ctx.translate(220, 470 + bob);
   ctx.rotate(-0.22);
@@ -131,14 +139,15 @@ function drawSeaAndWreck(ctx, state, t) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-  // White water breaking on the rocks.
+  // White water breaking on the rocks — climbing higher with the surge.
   ctx.strokeStyle = 'rgba(210,230,245,0.5)';
   ctx.lineWidth = 3;
   for (let i = 0; i < 8; i += 1) {
     const fx = 90 + i * 38 + Math.sin(t * 2 + i) * 6;
+    const fy = 545 - surge * 30;
     ctx.beginPath();
-    ctx.moveTo(fx, 545);
-    ctx.quadraticCurveTo(fx + 12, 528, fx + 26, 544);
+    ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo(fx + 12, fy - 17, fx + 26, fy - 1);
     ctx.stroke();
   }
 }
@@ -279,6 +288,9 @@ export function drawCliffScene(ctx, state, t, drops) {
   if (!state.shards.b) drawShard(ctx, 788, 378, t, '#7ac74f', 2);
   if (!state.shards.c) drawShard(ctx, 978, 488, t, '#ffd76a', 4);
 
+  // v4: Elias, the survivor, clinging to his spar on the rocks.
+  drawElias(ctx, state, t);
+
   // A cold wash over everything, and the flash spill.
   const flash = lightningFlash(t);
   if (flash > 0.02) {
@@ -288,4 +300,7 @@ export function drawCliffScene(ctx, state, t, drops) {
 
   // Wren, in her red cloak, on the path.
   drawWren(ctx, state, t);
+
+  // v4: the rescue countdown, over the scene while Elias is in sight.
+  drawRescueBar(ctx, state);
 }

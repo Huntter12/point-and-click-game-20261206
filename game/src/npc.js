@@ -9,13 +9,16 @@
 // one per puzzle. After the lens is polished she gives the prism riddle;
 // after the shards are gathered she urges the repair; after the beam is
 // focused she weighs the final choice with the player.
+// v4: a fourth state — after Elias is rescued she remembers her son.
 
 import { MAREN_LINES } from './dialogue.js';
 
 // Maren's memory level: 0 = unmet, 1 = the chest and the oil,
-// 2 = the wick and the flame, 3 = the prisms and the choice.
+// 2 = the wick and the flame, 3 = the prisms and the choice,
+// 4 = Elias, found — the reunion.
 export function marenMemoryLevel(state) {
   if (!state.marenMet) return 0;
+  if (state.eliasSaved || state.ending === 'reunion') return 4;
   if (state.beamFocused || state.ending) return 3;
   if (state.lampLit || state.wickDry) return 2;
   return 1;
@@ -26,8 +29,25 @@ export function marenMemoryLevel(state) {
 export function talkToMaren(state) {
   if (state.ending === 'ship') return MAREN_LINES.endingShip;
   if (state.ending === 'village') return MAREN_LINES.endingVillage;
+  if (state.ending === 'reunion') return MAREN_LINES.endingReunion;
   if (state.ending === 'storm') return MAREN_LINES.stormLost;
   if (state.won) return MAREN_LINES.won;
+  // v4: the bell-song comes first when it has not been given yet — it is
+  // the gate to the lamp room, so Maren hums it before anything else,
+  // even the reunion. The reunion follows on the very next talk.
+  if (state.beamFocused && !state.marenGaveBellSong) {
+    state.marenGaveBellSong = true;
+    return MAREN_LINES.bellSong;
+  }
+  // v4: Elias, found — the reunion. She tells it once, then urges the
+  // player to finish it: aim the beam at the wreck.
+  if (state.eliasSaved) {
+    if (!state.marenGaveReunion) {
+      state.marenGaveReunion = true;
+      return MAREN_LINES.reunion;
+    }
+    return MAREN_LINES.reunionAgain;
+  }
   if (state.beamFocused) return MAREN_LINES.beamFocused;
   if (state.shardsGathered && !state.prismsRepaired) return MAREN_LINES.shardsDone;
   if (state.lensPolished && !state.marenGaveRiddle) {
@@ -60,6 +80,7 @@ export function talkToMaren(state) {
 export function marenMemorySummary(state) {
   if (!state.marenMet) return 'unmet';
   const level = marenMemoryLevel(state);
+  if (level === 4) return 'remembers Elias — her son, found';
   if (level === 3) return 'remembers the prisms and the choice';
   if (state.marenGaveRiddle) return 'gave the prism riddle';
   if (state.marenGaveClue) return 'gave the wick clue';

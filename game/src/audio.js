@@ -108,6 +108,41 @@ export function createAudio() {
       tone(261.63, 1.1, 'sine', 0.08, 0);
     },
 
+    // The tide-bell: one chime at the note's pitch. Low is deep bronze,
+    // mid is brass, high is struck glass.
+    bell(note) {
+      const freqs = [164.81, 196.0, 246.94];
+      const f = freqs[note] || freqs[1];
+      tone(f, 0.9, 'sine', 0.14, 0, f * 1.5);
+      tone(f * 2, 0.5, 'triangle', 0.05, 0.02);
+    },
+
+    // The bell-song opening the iron door: the four notes in order, low
+    // to high to mid to high, then the door's groan.
+    bellopen() {
+      const seq = [164.81, 246.94, 196.0, 246.94];
+      seq.forEach((f, i) => tone(f, 0.5, 'sine', 0.13, i * 0.3, f * 1.5));
+      noiseBurst(0.6, 300, 0.12, 1.2, 'lowpass');
+      tone(98, 0.8, 'triangle', 0.1, 1.2, 65);
+    },
+
+    // A wrong bell note: the sea answers with a surge — a low swell
+    // under a crack of thunder.
+    surge() {
+      tone(110, 1.0, 'sine', 0.14, 0, 55);
+      noiseBurst(1.4, 130, 0.16, 0.1, 'lowpass');
+      noiseBurst(0.5, 2400, 0.12, 0, 'highpass');
+    },
+
+    // The igniter wheel: a spark, a rising whoosh, and the lens catching.
+    ignite() {
+      noiseBurst(0.2, 3000, 0.18, 0, 'highpass');
+      tone(220, 1.4, 'sine', 0.1, 0.15, 880);
+      noiseBurst(1.2, 500, 0.08, 0.2, 'lowpass');
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => tone(f, 0.6, 'triangle', 0.09, 0.9 + i * 0.12));
+    },
+
     // A prism turning: a glassy click, high and bright.
     prism() {
       noiseBurst(0.05, 3200, 0.12, 0, 'highpass');

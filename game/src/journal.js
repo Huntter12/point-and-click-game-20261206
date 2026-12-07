@@ -60,6 +60,30 @@ export function journalEntries(state) {
       text: 'All three prisms snap true and the beam gathers into a blade. Now choose where she falls: the ship, or the village.',
     });
   }
+  if (state.marenGaveBellSong) {
+    entries.push({
+      title: "Maren's bell-song",
+      text: 'Low, high, mid, high. The tide-bell answers only its own song; a wrong note wakes the surge.',
+    });
+  }
+  if (state.eliasSaved) {
+    entries.push({
+      title: 'Elias, found',
+      text: 'A man clings to the Merryweather’s wreck — Elias, alive. Maren went pale when I told her. She knows that name.',
+    });
+  }
+  if (state.lamproomVisited) {
+    entries.push({
+      title: 'The lamp room',
+      text: 'The spiral stair climbs to the great lens herself. The igniter wheel waits by her brass foot.',
+    });
+  }
+  if (state.lensIgnited) {
+    entries.push({
+      title: 'The great lens burns',
+      text: 'Light floods the tower and the beam is mine to aim. The ship, the village — or Elias, waiting on the wreck.',
+    });
+  }
   return entries;
 }
 
@@ -94,7 +118,12 @@ export function drawJournalPanel(ctx, state) {
   ctx.fillStyle = 'rgba(58,42,16,0.7)';
   ctx.fillText('What the storm has taught me so far.', px + 28, py + 62);
 
-  const entries = journalEntries(state);
+  // The panel holds five entries at most, so it shows the most recent
+  // five — the latest sketch is always at the bottom where the eye
+  // lands, and the reunion note is never pushed off the page. (Five is
+  // what the panel's height fits: a sixth entry's lines would fall
+  // outside its parchment.)
+  const entries = journalEntries(state).slice(-5);
   let ey = py + 92;
   ctx.font = '15px Georgia, serif';
   for (const entry of entries) {

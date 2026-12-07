@@ -10,6 +10,7 @@ import { drawPrisms, beamBrightness } from './prism.js';
 import { drawChoiceMarks } from './endings.js';
 import { stormDim } from './storm.js';
 import { drawWren } from './character.js';
+import { drawTideBell, drawTowerStair } from './tidebell.js';
 
 function drawGalleryWallAndFloor(ctx, state) {
   // Brass-toned wall above, dark wood below.
@@ -435,6 +436,9 @@ export function drawGalleryRoom(ctx, state, t, drops) {
   drawPlaque(ctx, state);
   drawGreatLens(ctx, state, t);
   drawLensCover(ctx, state, t);
+  // v4: the tide-bell and the spiral stair-top door, left of the lens.
+  drawTowerStair(ctx, state, t);
+  drawTideBell(ctx, state, t);
   // The prisms, once the lens has been polished and they are revealed.
   if (state.lensPolished) drawPrisms(ctx, state, t);
   // The storm door out to the cliff walk.

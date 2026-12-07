@@ -32,8 +32,22 @@ node serve.ts
   the logbook, dry the wick by the iron stove, strike a match to light the
   lamp, climb to the lamp gallery and pull the canvas cover off the great
   lens.
-- **Win** — when the lamp burns and the lens is bare, the beam sweeps the
-  storm sea and the Meridian sees her way home.
+- **The prisms** — the storm tore three shards from the lens and threw them
+  down the cliff path. Bring them back, polish the lens with the oiled rag,
+  set the shards in, and turn each prism till its colour finds its mark:
+  red for the wreck, green for the gulls, gold for home.
+- **The tide-bell** — once the beam is focused, Maren hums the bell-song:
+  low, high, mid, high. Ring it true on the tide-bell's chime bars and the
+  iron door at the spiral stair-top swings open. A wrong note wakes a surge.
+- **Elias** — once the lamp burns, a voice calls from the wreck on the cliff.
+  Haul Elias up before the countdown runs out — but not while the waves are
+  at their highest. If the sea takes him, it gives him back once, when the
+  storm drops.
+- **The lamp room** — climb the spiral stair and turn the brass igniter wheel:
+  the great lens catches and the beam is yours to aim. The Meridian, the
+  village — or, if Elias was saved, the wreck: the reunion.
+- **Win** — when the lens burns and the beam falls where you choose, the
+  story ends in light.
 - `M` mutes the synthesized sounds, `R` restarts after winning.
 
 ## How to run
@@ -49,7 +63,8 @@ node serve.ts
 ## Screenshots
 
 `screenshots/` holds four real renders of the game's own code, staged through
-the same click handlers a player triggers (`?shot=cover|memory|gallery|win`):
-the keeper's room with Old Maren and the locked sea-chest, Maren answering
-a keeper who already opened the chest, the lamp gallery with the covered
-great lens, and the lamp lit with the beam sweeping the storm.
+the same click handlers a player triggers (`?shot=cover|bell|rescue|maren`):
+the lamp room with the great lens igniting and the beam cutting the storm to
+the Meridian below, the tide-bell puzzle mid-sequence, Elias's rescue on the
+cliff in lightning with the countdown running, and Maren's reunion with
+Wren's journal open on the Elias note.

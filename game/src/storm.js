@@ -36,6 +36,29 @@ export function stormDim(state) {
   return 1 - 0.45 * (state.storm / STORM_MAX);
 }
 
+// --- v4: the storm has consequences in the scenes themselves ---
+// How far the storm has risen, 0 (calm) to 1 (peaking). The cliff's
+// waves rise with it, the rain falls harder, and the lamp flickers.
+export function stormSurge(state) {
+  return state.storm / STORM_MAX;
+}
+
+// Rain weight: 1 in calm weather, up to 2.2 at the peak — the cliff's
+// rain streaks fall faster and thicker as the storm rises.
+export function rainWeight(state) {
+  return 1 + 1.2 * stormSurge(state);
+}
+
+// Lamp flicker: the flame shudders as the storm rises — a visible
+// stutter on the lamp's glow, worst at the peak. Returns a multiplier
+// near 1 when calm, dipping toward 0.6 in gusts at the peak.
+export function lampFlicker(state, t) {
+  const surge = stormSurge(state);
+  if (surge < 0.05) return 1;
+  const gust = 0.5 + 0.5 * Math.sin(t * 13 + state.seed);
+  return 1 - 0.4 * surge * gust * gust;
+}
+
 // A solved puzzle pushes the storm back. The light is winning.
 export function pushStormBack(state, amount) {
   state.storm = Math.max(0, state.storm - amount);

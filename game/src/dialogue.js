@@ -73,6 +73,32 @@ export const LINES = {
   stormPeak: 'The storm peaks — rain drowns the wick, the lamp gutters and dies. But the rock still stands, and so do you. Weather it again.',
   stormRetry: 'You shake the rain from your shoulders and begin again — the storm is back to a growl, and nothing you have done is lost.',
   doorIn: 'Back inside, out of the rain — the gallery, brass and glass above the storm.',
+  // --- v4: the tide-bell, the lamp room, Elias ---
+  bellLocked: 'The tide-bell hangs silent above its three chime bars. Old Maren knows its song — the bell will not open for a stranger.',
+  bellSongHeard: 'Listen, child — the tide-bell answers only its own song. Low… high… mid… high. Ring it true and the iron door at the stair-top swings open. Ring it wrong and the sea answers with a surge.',
+  bellNoteLow: 'Low — the bell hums like a ship’s hold.',
+  bellNoteMid: 'Mid — the bell sings like a gull’s cry.',
+  bellNoteHigh: 'High — the bell rings like struck glass.',
+  bellProgress: 'The bell remembers your notes — keep going, keeper.',
+  bellWrong: 'WRONG NOTE — the sea answers with a surge! The waves rise and the bell forgets. Listen again, and ring it true.',
+  bellOpened: 'The tide-bell sings its song whole — and far above, the iron door at the stair-top swings open with a groan. The lamp room waits.',
+  bellDoorShut: 'The iron door at the stair-top is shut fast — the tide-bell must sing it open first.',
+  bellRepeat: 'Low… high… mid… high. That is the song. Ring the bars in that order.',
+  towerClimb: 'Up the spiral stair — round and round the tower, the storm at your back, the lens above.',
+  lampRoomArrive: 'The lamp room. The great lens stands bare in the storm glass, waiting for a keeper’s hand.',
+  igniteNotReady: 'The igniter wheel is cold — the lamp below must burn and the prisms must be true before the lens will catch.',
+  igniteReady: 'The wheel turns — a spark leaps, the wick catches, and the great lens begins to drink the light.',
+  lensIgnited: 'THE LENS BURNS! Light floods the tower and the beam is yours to aim — the ship, the village, or the wreck where Elias waits.',
+  lensTopCold: 'The great lens, cold glass and brass. She needs the igniter wheel — and the lamp below, burning true.',
+  lensTopBurning: 'The great lens blazes — a heart of light at the top of the world.',
+  eliasSeen: 'A voice from the wreck — someone is ALIVE out there! A man clings to a spar on the rocks, waving. Elias, he shouts. Hold on, Elias!',
+  eliasTooHigh: 'The waves are too high — the sea would take you both. Push the storm back first, then haul him up.',
+  eliasSaved: 'You haul Elias up the rocks, hand over hand — and he collapses on the path, laughing through the rain. Alive. Old Maren will want to hear this name.',
+  eliasLost: 'The wave takes him — too late! He is gone under… no — there! He clings to a spar below. The sea has not finished with him yet.',
+  eliasGone: 'The spar is empty now. The sea keeps what it takes. The lamp must still burn — for the Meridian, and for the village.',
+  eliasSecond: 'There he is again — Elias, clinging to the spar, still holding on. The sea gives him back, once. Do not waste it.',
+  aimWreck: 'You swing the beam down to the wreck — and there is Elias, waving from the rocks. The light finds him, and the sea gives him back.',
+  stairDownLamp: 'Down the spiral stair — back to the gallery, brass and glass above the storm.',
 };
 
 // Old Maren's lines. She remembers what the player has already done, so
@@ -95,4 +121,10 @@ export const MAREN_LINES = {
   endingShip: "The Meridian's lamp answers ours — she'll make the harbour. You chose well, keeper.",
   endingVillage: "The village windows are waking — they'll be ready for the surge. A hard choice, and a kind one.",
   stormLost: "The storm took the light once before, in '79. We lit her again. So will you — shake the rain off and begin.",
+  // --- v4: the bell-song and the reunion ---
+  bellSong: 'Listen, child — the tide-bell answers only its own song. Low… high… mid… high. Ring it true and the iron door at the stair-top swings open. Ring it wrong and the sea answers with a surge. I have it written in your journal now — go.',
+  bellSongAgain: 'Low… high… mid… high. The bell will not open for a stranger — but you are no stranger now.',
+  reunion: 'Elias… Elias, my boy. The sea took him twenty winters ago — and the light brought him home. Go to him, keeper. Go to him now.',
+  reunionAgain: 'My son is alive, and he is on that rock because the light found him. Finish it, keeper — aim the beam at the wreck and bring him home.',
+  endingReunion: 'Elias stands in the beam, waving — and below, in the keeper’s room, Old Maren is crying into her shawl. Twenty winters, and the tide gives him back.',
 };

@@ -14,6 +14,8 @@ import { LINES } from './dialogue.js';
 import { talkToMaren } from './npc.js';
 import { PRISMS, rotatePrism } from './prism.js';
 import { pushStormBack } from './storm.js';
+import { ringBellBar } from './tidebell.js';
+import { rescueElias } from './survivor.js';
 
 export const CANVAS_W = 1280;
 export const CANVAS_H = 720;
@@ -24,7 +26,7 @@ export const UI = {
   dialogue: { x: 24, y: 568, w: 1232, h: 64 },
   inventory: { x: 24, y: 644, w: 1232, h: 64 },
   inventorySlot: { w: 150, h: 52, gap: 12 },
-  objectives: { x: 982, y: 12, w: 284, h: 228 },
+  objectives: { x: 982, y: 12, w: 284, h: 280 },
   stormMeter: { x: 440, y: 12, w: 240, h: 30 },
   journalClose: { x: 648, y: 74, w: 44, h: 30 },
   muteButton: { x: 14, y: 12, w: 58, h: 30 },
@@ -58,9 +60,17 @@ export const HOTSPOTS_KEEPER = [
 // Lamp gallery hotspots. The lens cover sits over the lens while covered,
 // so it is checked first and hides the lens beneath it. The gallery door
 // opens onto the cliff walk; the prisms appear once the lens is polished.
+// v4: the tide-bell and its three chime bars hang left of the lens, and
+// the spiral stair-top door waits in the top-left corner — shut until
+// the bell sings it open.
 export const HOTSPOTS_GALLERY = [
+  { id: 'towerStair', label: 'Spiral stair to the lamp room', rect: { x: 60, y: 60, w: 110, h: 120 } },
   { id: 'stairsDown', label: 'Stairs down', rect: { x: 60, y: 380, w: 150, h: 168 } },
   { id: 'stormGlass', label: 'Storm glass', rect: { x: 140, y: 180, w: 130, h: 140 } },
+  { id: 'tideBell', label: 'The tide-bell', rect: { x: 270, y: 80, w: 140, h: 140 } },
+  { id: 'bellLow', label: 'Tide-bell — low', rect: { x: 280, y: 230, w: 36, h: 90 } },
+  { id: 'bellMid', label: 'Tide-bell — mid', rect: { x: 322, y: 230, w: 36, h: 90 } },
+  { id: 'bellHigh', label: 'Tide-bell — high', rect: { x: 364, y: 230, w: 36, h: 90 } },
   { id: 'prismRed', label: 'Red prism', rect: { x: 460, y: 300, w: 64, h: 64 } },
   { id: 'prismGreen', label: 'Green prism', rect: { x: 608, y: 96, w: 64, h: 64 } },
   { id: 'prismGold', label: 'Gold prism', rect: { x: 756, y: 300, w: 64, h: 64 } },
@@ -74,7 +84,10 @@ export const HOTSPOTS_GALLERY = [
 
 // Cliff path hotspots: the wreck, the gulls, the sailcloth rag, and the
 // three prism shards the storm tore loose and scattered down the path.
+// v4: Elias, the survivor, clings to a spar on the rocks right of the
+// wreck — listed first so the wreck never shadows him.
 export const HOTSPOTS_CLIFF = [
+  { id: 'elias', label: 'Elias — the survivor', rect: { x: 660, y: 460, w: 110, h: 100 } },
   { id: 'doorIn', label: 'Door back to the gallery', rect: { x: 1120, y: 280, w: 110, h: 180 } },
   { id: 'gulls', label: 'Gulls over the reef', rect: { x: 150, y: 50, w: 300, h: 130 } },
   { id: 'wreck', label: 'Wreck of the Merryweather', rect: { x: 90, y: 360, w: 340, h: 150 } },
@@ -84,15 +97,30 @@ export const HOTSPOTS_CLIFF = [
   { id: 'shardC', label: 'Prism shard', rect: { x: 950, y: 460, w: 56, h: 56 } },
 ];
 
+// Lamp room hotspots: the great lens at the top of the tower, the brass
+// igniter wheel at her foot, the spiral stair back down, and — once the
+// lens burns — the three choices: the ship, the village, the wreck.
+export const HOTSPOTS_LAMPROOM = [
+  { id: 'lampStairDown', label: 'Spiral stair down', rect: { x: 60, y: 400, w: 130, h: 150 } },
+  { id: 'lensTop', label: 'The great lens', rect: { x: 560, y: 140, w: 160, h: 340 } },
+  { id: 'aimVillage', label: 'Aim the beam at Gull Rock village', rect: { x: 80, y: 200, w: 110, h: 80 } },
+  { id: 'aimShip', label: 'Aim the beam at the Meridian', rect: { x: 860, y: 200, w: 110, h: 80 } },
+  { id: 'aimWreck', label: 'Aim the beam at the wreck — Elias', rect: { x: 430, y: 440, w: 120, h: 70 } },
+  { id: 'ignite', label: 'Brass igniter wheel', rect: { x: 760, y: 430, w: 90, h: 70 } },
+];
+
 export function hotspotsFor(scene) {
   if (scene === 'gallery') return HOTSPOTS_GALLERY;
   if (scene === 'cliff') return HOTSPOTS_CLIFF;
+  if (scene === 'lamproom') return HOTSPOTS_LAMPROOM;
   return HOTSPOTS_KEEPER;
 }
 
 // What the player can actually click right now: prisms hide until the
 // lens is polished, the choice marks until the beam is focused, and a
-// shard or the rag once it has been pocketed.
+// shard or the rag once it has been pocketed. v4: Elias only while he is
+// in sight, the lamp-room choices only once the lens burns, and the
+// wreck mark only when Elias was saved.
 export function visibleHotspots(state) {
   return hotspotsFor(state.scene).filter((h) => {
     if (h.id === 'lens' && !state.lensUncovered) return false;
@@ -103,6 +131,9 @@ export function visibleHotspots(state) {
     if ((h.id === 'aimShip' || h.id === 'aimVillage') && !state.endingChoice) return false;
     if (h.id === 'rag' && state.ragFound) return false;
     if (h.id.startsWith('shard') && state.shards[h.id.slice(5).toLowerCase()]) return false;
+    if (h.id === 'elias' && !state.eliasVisible) return false;
+    if (state.scene === 'lamproom' && (h.id === 'aimShip' || h.id === 'aimVillage') && !state.lensIgnited) return false;
+    if (h.id === 'aimWreck' && (!state.lensIgnited || !state.eliasSaved)) return false;
     return true;
   });
 }
@@ -157,6 +188,23 @@ export function createState(seed) {
     prisms: PRISMS.map((p, i) => ({ ...p, angle: [1, 2, 0][i] })),
     beamFocused: false,
     endingChoice: false,
+    // v4: the tide-bell, Elias, the lamp room.
+    bellProgress: 0,
+    bellDoorOpen: false,
+    marenGaveBellSong: false,
+    marenGaveReunion: false,
+    eliasVisible: false,
+    eliasSaved: false,
+    eliasLost: false,
+    eliasSecondChance: false,
+    eliasGone: false,
+    rescueWindow: 0,
+    climbing: false,
+    climbT: 0,
+    lamproomVisited: false,
+    igniting: false,
+    ignition: 0,
+    lensIgnited: false,
   };
 }
 
@@ -174,6 +222,10 @@ export function objectives(state) {
     { label: 'Uncover the great lens', done: state.lensUncovered },
     { label: `Gather the prism shards (${state.shardCount}/3)`, done: state.shardsGathered },
     { label: 'Align the prisms', done: state.beamFocused },
+    { label: `Ring the tide-bell true (${state.bellProgress}/4)`, done: state.bellDoorOpen },
+    { label: 'Rescue Elias from the wreck', done: state.eliasSaved },
+    { label: 'Climb to the lamp room', done: state.lamproomVisited },
+    { label: 'Light the great lens', done: state.lensIgnited },
     { label: 'Choose where the beam falls', done: state.ending !== null },
   ];
 }
@@ -208,6 +260,7 @@ export function labelForHotspot(state, hotspot) {
   }
   if (hotspot.id === 'aimShip') return 'Aim the beam at the Meridian';
   if (hotspot.id === 'aimVillage') return 'Aim the beam at Gull Rock village';
+  if (hotspot.id === 'aimWreck') return 'Aim the beam at the wreck — Elias';
   if (hotspot.id === 'galleryDoor') return 'Door to the cliff walk';
   if (hotspot.id === 'doorIn') return 'Door back to the gallery';
   if (hotspot.id === 'wreck') return 'Wreck of the Merryweather';
@@ -216,6 +269,25 @@ export function labelForHotspot(state, hotspot) {
   if (hotspot.id.startsWith('shard')) return 'Prism shard';
   if (hotspot.id === 'stairs') return 'Stairs to the lamp gallery';
   if (hotspot.id === 'stairsDown') return 'Stairs down to the keeper’s room';
+  if (hotspot.id === 'tideBell') {
+    if (state.bellDoorOpen) return 'The tide-bell — its song is sung';
+    if (!state.marenGaveBellSong) return 'The tide-bell — silent, waiting for its song';
+    return `The tide-bell — song ${state.bellProgress}/4 rung true`;
+  }
+  if (hotspot.id.startsWith('bell')) {
+    const name = hotspot.id === 'bellLow' ? 'low' : hotspot.id === 'bellMid' ? 'mid' : 'high';
+    if (!state.marenGaveBellSong) return `Tide-bell — ${name} bar (Maren knows the song)`;
+    return `Tide-bell — ring ${name} (${state.bellProgress}/4)`;
+  }
+  if (hotspot.id === 'towerStair') {
+    return state.bellDoorOpen ? 'Spiral stair to the lamp room — open' : 'Spiral stair to the lamp room — iron door shut';
+  }
+  if (hotspot.id === 'elias') return 'Elias — the survivor · Haul him up!';
+  if (hotspot.id === 'ignite') {
+    return state.lensIgnited ? 'Brass igniter wheel — the lens burns' : 'Brass igniter wheel — turn it to light the lens';
+  }
+  if (hotspot.id === 'lensTop') return state.lensIgnited ? 'The great lens — burning bright' : 'The great lens — cold, waiting for the spark';
+  if (hotspot.id === 'lampStairDown') return 'Spiral stair down to the gallery';
   return hotspot.label;
 }
 
@@ -268,6 +340,58 @@ export function stepWalk(state, dt) {
   const speed = 300;
   state.wrenX += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
   state.walking = true;
+}
+
+// --- v4: the spiral climb and the ignition, as pure logic so the
+// playtest can drive them without the frame loop ---
+// Advance the spiral climb by dt seconds. At the top the scene switches
+// to the lamp room and Wren stands by the great lens.
+export function tickClimb(state, dt) {
+  if (!state.climbing) return false;
+  state.climbT += dt / 2.5;
+  if (state.climbT < 1) return false;
+  state.climbing = false;
+  state.climbT = 0;
+  state.scene = 'lamproom';
+  state.lamproomVisited = true;
+  state.wrenX = 640;
+  state.wrenTargetX = 640;
+  state.dialogue = LINES.lampRoomArrive;
+  state.speaker = 'WREN';
+  return true;
+}
+
+// Advance the lens ignition by dt seconds. At full burn the lens is
+// lit, the beam is Wren's to aim, and the choice opens in the lamp room.
+export function tickIgnition(state, dt) {
+  if (!state.igniting) return false;
+  state.ignition += dt / 2;
+  if (state.ignition < 1) return false;
+  state.ignition = 1;
+  state.igniting = false;
+  state.lensIgnited = true;
+  if (state.beamFocused) state.endingChoice = true;
+  pushStormBack(state, 15);
+  state.dialogue = LINES.lensIgnited;
+  state.speaker = 'WREN';
+  return true;
+}
+
+// Turn the igniter wheel (or the lens itself, when ready): the win
+// moment, played. Returns the sound to play.
+export function startIgnition(state) {
+  if (state.lensIgnited) {
+    state.dialogue = LINES.lensTopBurning;
+    return { sound: 'tick' };
+  }
+  if (state.lampLit && state.lensUncovered && state.beamFocused) {
+    state.igniting = true;
+    state.ignition = 0;
+    state.dialogue = LINES.igniteReady;
+    return { sound: 'ignite' };
+  }
+  state.dialogue = LINES.igniteNotReady;
+  return { sound: 'tick' };
 }
 
 function lightTheLamp(state) {
@@ -542,6 +666,78 @@ export function clickHotspot(state, hotspotId) {
     state.won = true;
     state.dialogue = LINES.aimVillage;
     sound = 'win';
+    return { sound };
+  }
+
+  // --- v4: the reunion ending — only from the lamp room, only when
+  // Elias was saved and the great lens burns ---
+  if (hotspotId === 'aimWreck') {
+    state.ending = 'reunion';
+    state.won = true;
+    state.dialogue = LINES.aimWreck;
+    sound = 'win';
+    return { sound };
+  }
+
+  // --- v4: the tide-bell ---
+  if (hotspotId === 'tideBell') {
+    if (!state.marenGaveBellSong) {
+      state.dialogue = LINES.bellLocked;
+    } else {
+      state.dialogue = LINES.bellRepeat;
+      sound = 'bell';
+    }
+    return { sound };
+  }
+
+  if (hotspotId.startsWith('bell')) {
+    const result = ringBellBar(state, hotspotId);
+    sound = result.sound;
+    return { sound, note: result.note };
+  }
+
+  if (hotspotId === 'towerStair') {
+    if (!state.bellDoorOpen) {
+      state.dialogue = LINES.bellDoorShut;
+    } else {
+      state.climbing = true;
+      state.climbT = 0;
+      state.dialogue = LINES.towerClimb;
+    }
+    return { sound };
+  }
+
+  // --- v4: Elias, the survivor ---
+  if (hotspotId === 'elias') {
+    const result = rescueElias(state);
+    sound = result.sound;
+    return { sound };
+  }
+
+  // --- v4: the lamp room — the win moment, played ---
+  if (hotspotId === 'ignite') {
+    const result = startIgnition(state);
+    sound = result.sound;
+    return { sound };
+  }
+
+  if (hotspotId === 'lensTop') {
+    if (state.lensIgnited) {
+      state.dialogue = LINES.lensTopBurning;
+    } else if (state.lampLit && state.lensUncovered && state.beamFocused) {
+      const result = startIgnition(state);
+      sound = result.sound;
+    } else {
+      state.dialogue = LINES.lensTopCold;
+    }
+    return { sound };
+  }
+
+  if (hotspotId === 'lampStairDown') {
+    state.scene = 'gallery';
+    state.wrenX = 200;
+    state.wrenTargetX = 200;
+    state.dialogue = LINES.stairDownLamp;
     return { sound };
   }
 
