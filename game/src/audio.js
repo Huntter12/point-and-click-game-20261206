@@ -108,6 +108,25 @@ export function createAudio() {
       tone(261.63, 1.1, 'sine', 0.08, 0);
     },
 
+    // A prism turning: a glassy click, high and bright.
+    prism() {
+      noiseBurst(0.05, 3200, 0.12, 0, 'highpass');
+      tone(2400, 0.14, 'sine', 0.07, 0.02, 3100);
+    },
+
+    // A shard pocketed: a bright two-note chime.
+    shard() {
+      tone(1568, 0.16, 'sine', 0.09, 0);
+      tone(2093, 0.22, 'sine', 0.08, 0.09);
+    },
+
+    // The beam gathering true: a rising chord, low to high.
+    focus() {
+      const notes = [392, 523.25, 659.25, 783.99];
+      notes.forEach((f, i) => tone(f, 0.5, 'triangle', 0.1, i * 0.11));
+      tone(196, 0.9, 'sine', 0.07, 0);
+    },
+
     // Distant thunder: a long low rumble.
     thunder() {
       noiseBurst(1.8, 110, 0.16, 0, 'lowpass');

@@ -4,13 +4,37 @@
 // done: she is a different conversation before the chest is opened than
 // after it, and she withholds the wick-drying clue until the player has
 // read the keeper's logbook (or already dried the wick and proved it).
+//
+// v3: her memory deepens with every puzzle solved — three memory states,
+// one per puzzle. After the lens is polished she gives the prism riddle;
+// after the shards are gathered she urges the repair; after the beam is
+// focused she weighs the final choice with the player.
 
 import { MAREN_LINES } from './dialogue.js';
+
+// Maren's memory level: 0 = unmet, 1 = the chest and the oil,
+// 2 = the wick and the flame, 3 = the prisms and the choice.
+export function marenMemoryLevel(state) {
+  if (!state.marenMet) return 0;
+  if (state.beamFocused || state.ending) return 3;
+  if (state.lampLit || state.wickDry) return 2;
+  return 1;
+}
 
 // Pick Maren's line for the current game memory. Also records that the
 // meeting happened, and whether she saw the chest already open.
 export function talkToMaren(state) {
+  if (state.ending === 'ship') return MAREN_LINES.endingShip;
+  if (state.ending === 'village') return MAREN_LINES.endingVillage;
+  if (state.ending === 'storm') return MAREN_LINES.stormLost;
   if (state.won) return MAREN_LINES.won;
+  if (state.beamFocused) return MAREN_LINES.beamFocused;
+  if (state.shardsGathered && !state.prismsRepaired) return MAREN_LINES.shardsDone;
+  if (state.lensPolished && !state.marenGaveRiddle) {
+    state.marenGaveRiddle = true;
+    return MAREN_LINES.riddle;
+  }
+  if (state.lensPolished) return MAREN_LINES.cliffClue;
   if (state.lampLit) return MAREN_LINES.lampLitCovered;
   if (!state.marenMet) {
     state.marenMet = true;
@@ -35,6 +59,9 @@ export function talkToMaren(state) {
 // Maren's short memory, for the objectives panel and debugging.
 export function marenMemorySummary(state) {
   if (!state.marenMet) return 'unmet';
+  const level = marenMemoryLevel(state);
+  if (level === 3) return 'remembers the prisms and the choice';
+  if (state.marenGaveRiddle) return 'gave the prism riddle';
   if (state.marenGaveClue) return 'gave the wick clue';
   if (state.marenSawChest) return 'saw the open chest';
   return 'met';

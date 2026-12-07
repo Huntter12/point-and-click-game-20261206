@@ -2,10 +2,15 @@
 // Canvas 1280x720. Mouse + keyboard. Deterministic: seeded RNG, fixed clock
 // in ?shot= mode, never Date.now() or Math.random() for staged scenes.
 
-import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, hotspotAt, inventorySlotAt, stepWalk } from './game.js';
-import { makeRainDrops, drawHotspotGlow, drawTitlePlaque, drawMuteButton, drawObjectivesPanel, drawDialogueBar, drawInventoryStrip, drawWinPanel } from './art.js';
+import { CANVAS_W, CANVAS_H, UI, createState, resetState, selectItem, clickHotspot, combineItems, hotspotAt, inventorySlotAt, stepWalk } from './game.js';
+import { makeRainDrops, drawHotspotGlow, drawTitlePlaque, drawMuteButton, drawObjectivesPanel, drawDialogueBar, drawInventoryStrip } from './art.js';
 import { drawKeeperRoom } from './scene-keeper.js';
 import { drawGalleryRoom } from './scene-gallery.js';
+import { drawCliffScene } from './cliff.js';
+import { drawStormMeter, tickStorm } from './storm.js';
+import { drawJournalPanel } from './journal.js';
+import { drawEndingPanel } from './endings.js';
+import { LINES } from './dialogue.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
@@ -34,6 +39,10 @@ function playSound(name) {
   else if (name === 'sizzle') audio.sizzle();
   else if (name === 'dry') audio.dry();
   else if (name === 'win') { audio.strike(); audio.win(); }
+  else if (name === 'prism') audio.prism();
+  else if (name === 'shard') audio.shard();
+  else if (name === 'focus') audio.focus();
+  else if (name === 'thunder') audio.thunder();
   else audio.tick();
 }
 
@@ -54,34 +63,76 @@ function pointIn(rect, x, y) {
 function drawFrame(t) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   if (state.scene === 'gallery') drawGalleryRoom(ctx, state, t, drops);
+  else if (state.scene === 'cliff') drawCliffScene(ctx, state, t, drops);
   else drawKeeperRoom(ctx, state, t, drops);
   drawHotspotGlow(ctx, state, t);
   drawTitlePlaque(ctx, state);
   drawMuteButton(ctx, state);
+  drawStormMeter(ctx, state);
   drawObjectivesPanel(ctx, state);
   drawDialogueBar(ctx, state);
   drawInventoryStrip(ctx, state);
-  if (state.won) drawWinPanel(ctx, state, t);
+  if (state.journalOpen) drawJournalPanel(ctx, state);
+  if (state.ending) drawEndingPanel(ctx, state, t);
+}
+
+// The storm ending keeps every bit of progress: retry drops the storm
+// back to a growl and play continues from exactly where it was.
+function retryStorm() {
+  state.storm = 45;
+  state.stormEnded = false;
+  state.ending = null;
+  state.dialogue = LINES.stormRetry;
+  state.speaker = 'WREN';
 }
 
 function handleClick(x, y) {
   audio.ensure();
-  if (state.won) {
+  if (state.ending) {
     if (pointIn(UI.winButton, x, y)) {
-      resetState(state);
+      if (state.ending === 'storm') {
+        retryStorm();
+      } else {
+        resetState(state);
+      }
       announce();
       playSound('tick');
       return;
     }
-    // Clicking elsewhere after the win does nothing harmful.
+    // Clicking elsewhere after an ending does nothing harmful.
     return;
   }
   if (pointIn(UI.muteButton, x, y)) {
     state.muted = audio.toggleMute();
     return;
   }
+  // The journal is a modal: only its close button (or the journal
+  // hotspot itself) answers while it is open.
+  if (state.journalOpen) {
+    if (pointIn(UI.journalClose, x, y)) {
+      state.journalOpen = false;
+      return;
+    }
+    const hotspot = hotspotAt(state, x, y);
+    if (hotspot && hotspot.id === 'journal') {
+      state.journalOpen = false;
+      state.dialogue = LINES.journalAgain;
+      announce();
+      return;
+    }
+    return;
+  }
   const itemId = inventorySlotAt(state, x, y);
   if (itemId) {
+    // Clicking one item while holding another tries to combine them:
+    // oil + rag = oiled rag. Anything else just selects the new item.
+    if (state.selected && state.selected !== itemId) {
+      const result = combineItems(state, state.selected, itemId);
+      if (!result.combined) selectItem(state, itemId);
+      playSound(result.sound);
+      announce();
+      return;
+    }
     selectItem(state, itemId);
     playSound('tick');
     return;
@@ -99,7 +150,7 @@ function handleHover(x, y) {
   state.hoverY = y;
   state.hoverHotspot = hotspotAt(state, x, y);
   state.hoverItem = inventorySlotAt(state, x, y);
-  const over = state.hoverHotspot || state.hoverItem || (state.won && pointIn(UI.winButton, x, y)) || pointIn(UI.muteButton, x, y);
+  const over = state.hoverHotspot || state.hoverItem || (state.ending && pointIn(UI.winButton, x, y)) || (state.journalOpen && pointIn(UI.journalClose, x, y)) || pointIn(UI.muteButton, x, y);
   canvas.style.cursor = over ? 'pointer' : 'default';
 }
 
@@ -120,10 +171,21 @@ document.addEventListener('keydown', (ev) => {
   audio.ensure();
   if (ev.key === 'Escape') {
     state.selected = null;
+    state.journalOpen = false;
   } else if (ev.key === 'm' || ev.key === 'M') {
     state.muted = audio.toggleMute();
-  } else if ((ev.key === 'r' || ev.key === 'R') && state.won) {
-    resetState(state);
+  } else if (ev.key === 'j' || ev.key === 'J') {
+    if (!state.ending) {
+      state.journalOpen = !state.journalOpen;
+      if (state.journalOpen) {
+        state.journalRead = true;
+        state.dialogue = LINES.journal;
+        announce();
+      }
+    }
+  } else if ((ev.key === 'r' || ev.key === 'R') && state.ending) {
+    if (state.ending === 'storm') retryStorm();
+    else resetState(state);
     announce();
   }
 });
@@ -135,6 +197,13 @@ function frame(now) {
     time += dt;
     state.time = time;
     stepWalk(state, dt);
+    // The storm rises with the clock — and announces itself when it peaks.
+    const wasEnding = state.ending;
+    tickStorm(state, dt);
+    if (!wasEnding && state.ending === 'storm') {
+      announce();
+      playSound('thunder');
+    }
   }
   drawFrame(state.time);
   if (!shotMode) requestAnimationFrame(frame);
@@ -151,7 +220,7 @@ setInterval(() => {
 }, 120);
 
 // Test hooks: the play-test reads state through window.__gull.
-window.__gull = { state, clickHotspot, selectItem, resetState };
+window.__gull = { state, clickHotspot, selectItem, combineItems, resetState };
 
 if (shotName) {
   // Staged screenshot mode: freeze the clock, render once, signal ready.
@@ -169,6 +238,7 @@ if (shotName) {
     window.__shotReady = true;
   } catch (err) {
     window.__shotError = String(err && err.message ? err.message : err);
+    if (statusLine) statusLine.textContent = `SHOT ERROR: ${window.__shotError}`;
   }
 } else {
   announce();

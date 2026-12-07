@@ -5,7 +5,7 @@
 // win panels. The rooms themselves live in scene-keeper.js and
 // scene-gallery.js; the people in character.js.
 
-import { CANVAS_W, CANVAS_H, SCENE_H, ITEMS, UI, objectives, labelForHotspot, hotspotsFor } from './game.js';
+import { CANVAS_W, CANVAS_H, SCENE_H, ITEMS, UI, objectives, labelForHotspot, visibleHotspots } from './game.js';
 
 // Deterministic seeded RNG (mulberry32).
 export function mulberry32(seed) {
@@ -221,9 +221,8 @@ export function drawStormWindow(ctx, state, t, drops, x, y, w, h, withShip) {
 // under the cursor glows brighter and names itself in a label that follows
 // the cursor, so the game answers at once.
 export function drawHotspotGlow(ctx, state, t) {
-  const list = hotspotsFor(state.scene);
+  const list = visibleHotspots(state);
   list.forEach((h, i) => {
-    if (h.id === 'lens' && !state.lensUncovered) return;
     const r = h.rect;
     const idle = 0.14 + 0.10 * Math.sin(t * 2.2 + i * 1.3);
     ctx.save();
@@ -386,6 +385,90 @@ export function drawItemIcon(ctx, itemId, x, y, size) {
     ctx.moveTo(34, 22);
     ctx.quadraticCurveTo(44, 26, 42, 34);
     ctx.stroke();
+  } else if (itemId === 'rag') {
+    // Torn sailcloth: a pale scrap with a frayed edge.
+    ctx.fillStyle = '#d2c8b4';
+    ctx.beginPath();
+    ctx.moveTo(8, 12);
+    ctx.lineTo(38, 10);
+    ctx.lineTo(42, 34);
+    ctx.lineTo(10, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8a7a5c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, 20);
+    ctx.lineTo(38, 18);
+    ctx.moveTo(12, 28);
+    ctx.lineTo(38, 26);
+    ctx.stroke();
+    ctx.strokeStyle = '#b8a888';
+    ctx.beginPath();
+    ctx.moveTo(38, 10);
+    ctx.lineTo(44, 16);
+    ctx.moveTo(38, 18);
+    ctx.lineTo(44, 24);
+    ctx.stroke();
+  } else if (itemId === 'oiledrag') {
+    // The same scrap, slick with oil: darker, with a golden sheen.
+    ctx.fillStyle = '#a8894a';
+    ctx.beginPath();
+    ctx.moveTo(8, 12);
+    ctx.lineTo(38, 10);
+    ctx.lineTo(42, 34);
+    ctx.lineTo(10, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,130,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(12, 14);
+    ctx.lineTo(34, 12);
+    ctx.lineTo(30, 22);
+    ctx.lineTo(12, 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#6b5636';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, 28);
+    ctx.lineTo(38, 26);
+    ctx.stroke();
+  } else if (itemId === 'shard') {
+    // A prism shard: a glass tooth, glinting three colours at once.
+    ctx.fillStyle = '#e05a4e';
+    ctx.beginPath();
+    ctx.moveTo(24, 6);
+    ctx.lineTo(34, 22);
+    ctx.lineTo(24, 42);
+    ctx.lineTo(14, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7ac74f';
+    ctx.beginPath();
+    ctx.moveTo(24, 6);
+    ctx.lineTo(34, 22);
+    ctx.lineTo(24, 24);
+    ctx.lineTo(14, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd76a';
+    ctx.beginPath();
+    ctx.moveTo(24, 22);
+    ctx.lineTo(34, 22);
+    ctx.lineTo(24, 42);
+    ctx.lineTo(14, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(24, 6);
+    ctx.lineTo(34, 22);
+    ctx.lineTo(24, 42);
+    ctx.lineTo(14, 22);
+    ctx.closePath();
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -424,7 +507,10 @@ export function drawInventoryStrip(ctx, state) {
     ctx.fillStyle = selected ? '#ffd98a' : '#f0e2c0';
     ctx.font = 'bold 12px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText(ITEMS[itemId].name, sx + 52, sy + 22);
+    const shownName = itemId === 'shard'
+      ? `Prism shard ×${state.shardCount}`
+      : ITEMS[itemId].name;
+    ctx.fillText(shownName, sx + 52, sy + 22);
     ctx.fillStyle = 'rgba(240,226,192,0.6)';
     ctx.font = '10px Georgia, serif';
     const blurb = wrapText(ctx, ITEMS[itemId].blurb, slot.w - 56);

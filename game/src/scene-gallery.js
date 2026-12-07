@@ -6,6 +6,9 @@
 
 import { CANVAS_W, SCENE_H } from './game.js';
 import { mulberry32, roundRect, archPath, drawStormWindow, lightningFlash } from './art.js';
+import { drawPrisms, beamBrightness } from './prism.js';
+import { drawChoiceMarks } from './endings.js';
+import { stormDim } from './storm.js';
 import { drawWren } from './character.js';
 
 function drawGalleryWallAndFloor(ctx, state) {
@@ -126,10 +129,10 @@ function drawStormGlass(ctx, state, t) {
 
 // The keeper's mark: a brass plaque on the wall.
 function drawPlaque(ctx, state) {
-  const x = 1000;
-  const y = 200;
-  const w = 150;
-  const h = 90;
+  const x = 860;
+  const y = 250;
+  const w = 140;
+  const h = 80;
   ctx.fillStyle = '#8a6a2a';
   roundRect(ctx, x, y, w, h, 8);
   ctx.fill();
@@ -140,10 +143,10 @@ function drawPlaque(ctx, state) {
   ctx.fillStyle = '#3a2a10';
   ctx.font = 'bold 13px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('GULL ROCK', x + w / 2, y + 30);
+  ctx.fillText('GULL ROCK', x + w / 2, y + 26);
   ctx.font = '12px Georgia, serif';
-  ctx.fillText('LIT 1847', x + w / 2, y + 52);
-  ctx.fillText('KEEP HER BURNING', x + w / 2, y + 72);
+  ctx.fillText('LIT 1847', x + w / 2, y + 46);
+  ctx.fillText('KEEP HER BURNING', x + w / 2, y + 64);
 }
 
 // The great Fresnel lens: brass rings and prisms of glass. When the lamp
@@ -151,7 +154,8 @@ function drawPlaque(ctx, state) {
 function drawGreatLens(ctx, state, t) {
   const cx = 640;
   const cy = 300;
-  const glow = state.lampLit ? 0.85 + 0.15 * Math.sin(t * 7 + state.seed) : 0;
+  // The lens glow dims as the storm rises, like the lamp below.
+  const glow = state.lampLit ? (0.85 + 0.15 * Math.sin(t * 7 + state.seed)) * stormDim(state) : 0;
 
   if (state.won) {
     const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, 420);
@@ -221,23 +225,40 @@ function drawGreatLens(ctx, state, t) {
   ctx.stroke();
 
   // The beam, sweeping the storm when the lens is lit and uncovered.
+  // Its strength answers the prisms: loose and dim while they are
+  // untrue, gathering brighter with each one — and once all three are
+  // true it holds steady on the reef buoy, a blade of light.
   if (state.lampLit && state.lensUncovered) {
-    const angle = -0.5 + 0.8 * (0.5 + 0.5 * Math.sin(t * 0.55));
+    const brightness = state.beamFocused ? 1 : 0.12 + 0.5 * beamBrightness(state);
+    const angle = state.beamFocused
+      ? Math.atan2(340 - cy, 1050 - cx)
+      : -0.5 + 0.8 * (0.5 + 0.5 * Math.sin(t * 0.55));
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
     const beam = ctx.createLinearGradient(0, 0, 640, 0);
-    beam.addColorStop(0, `rgba(255,222,135,${0.65 * glow})`);
+    beam.addColorStop(0, `rgba(255,222,135,${0.75 * brightness * glow})`);
     beam.addColorStop(1, 'rgba(255,222,135,0)');
     ctx.fillStyle = beam;
+    const spread = state.beamFocused ? 26 : 110;
     ctx.beginPath();
     ctx.moveTo(0, -16);
-    ctx.lineTo(640, -110);
-    ctx.lineTo(640, 110);
+    ctx.lineTo(640, -spread);
+    ctx.lineTo(640, spread);
     ctx.lineTo(0, 16);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+    // A bright pool of light on the buoy when the beam holds on it.
+    if (state.beamFocused) {
+      const pool = ctx.createRadialGradient(1050, 340, 2, 1050, 340, 60);
+      pool.addColorStop(0, `rgba(255,230,160,${0.5 * glow})`);
+      pool.addColorStop(1, 'rgba(255,230,160,0)');
+      ctx.fillStyle = pool;
+      ctx.beginPath();
+      ctx.arc(1050, 340, 60, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -277,19 +298,151 @@ function drawLensCover(ctx, state, t) {
   ctx.fillText('GULL ROCK', cx, cy - 40);
 }
 
+// The storm door in the glass wall: iron-framed, rain-streaked, the
+// way out onto the cliff walk that rings the tower.
+function drawGalleryDoor(ctx, state, t) {
+  const x = 1140;
+  const y = 200;
+  const w = 100;
+  const h = 280;
+  ctx.fillStyle = '#14100a';
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#8a6a2a';
+  ctx.lineWidth = 4;
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.stroke();
+  // A small rain-streaked window in the door, warm from inside.
+  ctx.fillStyle = 'rgba(255,196,110,0.75)';
+  roundRect(ctx, x + 30, y + 40, 40, 60, 4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(190,215,240,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x + 36, y + 46);
+  ctx.lineTo(x + 34, y + 94);
+  ctx.moveTo(x + 58, y + 46);
+  ctx.lineTo(x + 56, y + 94);
+  ctx.stroke();
+  // Iron hinges and a ring handle.
+  ctx.fillStyle = '#c9a24a';
+  ctx.fillRect(x + 8, y + 60, 16, 8);
+  ctx.fillRect(x + 8, y + 200, 16, 8);
+  ctx.strokeStyle = '#c9a24a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(x + w - 22, y + 150, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#d9b45c';
+  ctx.font = 'bold 10px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('CLIFF WALK', x + w / 2, y + h - 14);
+}
+
+// What the beam can be aimed at, seen through the glass: the reef buoy
+// where the Meridian rides, and the cottages of Gull Rock village on
+// the headland to the left.
+function drawReefAndVillage(ctx, state, t) {
+  // Headland with three cottages, warm windows dark until the beam
+  // turns inland.
+  ctx.fillStyle = '#0a121c';
+  ctx.beginPath();
+  ctx.moveTo(40, 380);
+  ctx.lineTo(90, 320);
+  ctx.lineTo(160, 340);
+  ctx.lineTo(200, 380);
+  ctx.closePath();
+  ctx.fill();
+  const lit = state.ending === 'village';
+  const winAlpha = lit ? 0.95 : 0.35;
+  const cottageXs = [62, 96, 128];
+  for (const cx of cottageXs) {
+    ctx.fillStyle = '#14100c';
+    ctx.fillRect(cx, 322, 26, 20);
+    ctx.fillStyle = '#2c2016';
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, 322);
+    ctx.lineTo(cx + 13, 310);
+    ctx.lineTo(cx + 28, 322);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,200,110,${winAlpha})`;
+    ctx.fillRect(cx + 8, 330, 8, 8);
+  }
+
+  // The reef buoy: red light, bobbing on the swell.
+  const bob = Math.sin(t * 1.3) * 3;
+  const bx = 1050;
+  const by = 340 + bob;
+  ctx.fillStyle = '#3a1410';
+  ctx.beginPath();
+  ctx.moveTo(bx - 12, by + 8);
+  ctx.lineTo(bx + 12, by + 8);
+  ctx.lineTo(bx + 8, by - 8);
+  ctx.lineTo(bx - 8, by - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#c0392b';
+  ctx.fillRect(bx - 3, by - 22, 6, 16);
+  const blink = state.beamFocused ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.4));
+  const bg = ctx.createRadialGradient(bx, by - 26, 1, bx, by - 26, 18);
+  bg.addColorStop(0, `rgba(255,90,70,${0.95 * blink})`);
+  bg.addColorStop(1, 'rgba(255,90,70,0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(bx, by - 26, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // The Meridian herself, once the beam has found her: a dark hull and
+  // masts beyond the buoy, her lamp answering ours.
+  if (state.beamFocused || state.ending === 'ship') {
+    const sx = 1120;
+    const sy = 372 + Math.sin(t * 1.1) * 2;
+    ctx.fillStyle = '#050d16';
+    ctx.beginPath();
+    ctx.moveTo(sx - 46, sy);
+    ctx.lineTo(sx + 46, sy);
+    ctx.lineTo(sx + 32, sy + 13);
+    ctx.lineTo(sx - 32, sy + 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(sx - 3, sy - 46, 5, 48);
+    ctx.fillRect(sx + 18, sy - 32, 4, 34);
+    const glow = ctx.createRadialGradient(sx, sy - 48, 1, sx, sy - 48, 18);
+    glow.addColorStop(0, 'rgba(255,214,130,0.95)');
+    glow.addColorStop(1, 'rgba(255,214,130,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy - 48, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe6a8';
+    ctx.beginPath();
+    ctx.arc(sx, sy - 48, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 // ---------------------------------------------------------------- the room
 
 export function drawGalleryRoom(ctx, state, t, drops) {
   drawGalleryWallAndFloor(ctx, state);
   // The glass wall: the whole back of the gallery is open to the storm.
   drawStormWindow(ctx, state, t, drops, 40, 40, 1200, 440, false);
+  // The reef buoy and the village, seen through the glass.
+  drawReefAndVillage(ctx, state, t);
   drawStairsDown(ctx, state, t);
   drawStormGlass(ctx, state, t);
   drawPlaque(ctx, state);
   drawGreatLens(ctx, state, t);
   drawLensCover(ctx, state, t);
+  // The prisms, once the lens has been polished and they are revealed.
+  if (state.lensPolished) drawPrisms(ctx, state, t);
+  // The storm door out to the cliff walk.
+  drawGalleryDoor(ctx, state, t);
   // Wren stands on the gallery floor.
   drawWren(ctx, state, t);
+  // The choice marks, glowing once the beam is hers to aim.
+  drawChoiceMarks(ctx, state, t);
   // Lightning flash spill over the glass.
   const flash = lightningFlash(t);
   if (flash > 0.02) {
